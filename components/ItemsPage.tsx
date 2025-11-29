@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { HiAdjustmentsHorizontal } from "react-icons/hi2";
 import { Item, FilterOptions } from '@/types/item';
 import ItemCard from './ItemCard';
 import MainHeader from './MainHeader';
@@ -13,6 +14,7 @@ import { Language, getTranslation, getItemTypeLabel, getRarityLabel, getTagLabel
 import { generateSlug } from '@/lib/slugUtils';
 import { useItems } from '@/lib/useItems';
 import { matchesSearchMultiLang } from '@/lib/searchUtils';
+import { useIsMobile } from '@/lib/useIsMobile';
 
 interface ItemsPageProps {
   initialFilters?: { [key: string]: string | string[] | undefined };
@@ -52,6 +54,8 @@ export default function ItemsPage({ initialFilters = {} }: ItemsPageProps) {
     rarities: [],
     tags: [],
   });
+  const isMobile = useIsMobile(1024);
+  const [showSearch, setShowSearch] = useState(true);
 
   // Sync language to localStorage for ContributionBanner
   useEffect(() => {
@@ -157,56 +161,56 @@ export default function ItemsPage({ initialFilters = {} }: ItemsPageProps) {
       <div className="sticky top-0 z-30 bg-arc-blue-light/95 backdrop-blur-md border-b border-arc-blue-lighter shadow-lg">
         <div className="container mx-auto px-4 py-3 lg:py-4">
           <div className="flex flex-col lg:flex-row gap-3 lg:gap-4">
-            {/* Search - Full width on mobile/tablet, flexible on desktop */}
-            <SearchWithHistory
-              value={filters.search}
-              onChange={(value) => setFilters({ ...filters, search: value })}
-              placeholder={t.searchPlaceholder}
-              language={language}
-            />
+            {showSearch && isMobile ? null :
+              (<>
+                {/* Search - Full width on mobile/tablet, flexible on desktop */}
+                <SearchWithHistory
+                  value={filters.search}
+                  onChange={(value) => setFilters({ ...filters, search: value })}
+                  placeholder={t.searchPlaceholder}
+                  language={language}
+                />
+                {/* Type Filter */}
+                <div className="w-full sm:w-auto">
+                  <MultiSelect
+                    values={filters.types}
+                    onChange={(selectedTypes) => setFilters({ ...filters, types: selectedTypes })}
+                    options={types.map(type => ({ value: type, label: getItemTypeLabel(type, language) }))}
+                    placeholder={t.allTypes}
+                  />
+                </div>
+                {/* Rarity Filter */}
+                <div className="w-full sm:w-auto">
+                  <MultiSelect
+                    values={filters.rarities}
+                    onChange={(selectedRarities) => setFilters({ ...filters, rarities: selectedRarities })}
+                    options={rarities.map(rarity => ({ value: rarity, label: rarity ? getRarityLabel(rarity, language) : 'Unknown' }))}
+                    placeholder={t.allRarities}
+                  />
+                </div>
+                {/* Tag Filter */}
+                <div className="w-full sm:w-auto">
+                  <MultiSelect
+                    values={filters.tags}
+                    onChange={(selectedTags) => setFilters({ ...filters, tags: selectedTags })}
+                    options={tags.map(tag => ({ value: tag, label: getTagLabel(tag, language) }))}
+                    placeholder={t.allTags}
+                  />
+                </div>
+                {/* Reset Button */}
+                <button
+                  onClick={resetFilters}
+                  disabled={filters.search === '' && filters.types.length === 0 && filters.rarities.length === 0 && filters.tags.length === 0}
+                  className="w-full sm:w-auto bg-arc-blue border-2 border-arc-blue-lighter hover:border-arc-yellow disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-4 py-3 text-arc-white font-medium transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Reset
+                </button>
+              </>)}
 
-            {/* Type Filter */}
-            <div className="w-full sm:w-auto">
-              <MultiSelect
-                values={filters.types}
-                onChange={(selectedTypes) => setFilters({ ...filters, types: selectedTypes })}
-                options={types.map(type => ({ value: type, label: getItemTypeLabel(type, language) }))}
-                placeholder={t.allTypes}
-              />
-            </div>
-
-            {/* Rarity Filter */}
-            <div className="w-full sm:w-auto">
-              <MultiSelect
-                values={filters.rarities}
-                onChange={(selectedRarities) => setFilters({ ...filters, rarities: selectedRarities })}
-                options={rarities.map(rarity => ({ value: rarity, label: rarity ? getRarityLabel(rarity, language) : 'Unknown' }))}
-                placeholder={t.allRarities}
-              />
-            </div>
-
-            {/* Tag Filter */}
-            <div className="w-full sm:w-auto">
-              <MultiSelect
-                values={filters.tags}
-                onChange={(selectedTags) => setFilters({ ...filters, tags: selectedTags })}
-                options={tags.map(tag => ({ value: tag, label: getTagLabel(tag, language) }))}
-                placeholder={t.allTags}
-              />
-            </div>
-
-            {/* Reset Button */}
-            <button
-              onClick={resetFilters}
-              disabled={filters.search === '' && filters.types.length === 0 && filters.rarities.length === 0 && filters.tags.length === 0}
-              className="w-full sm:w-auto bg-arc-blue border-2 border-arc-blue-lighter hover:border-arc-yellow disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-4 py-3 text-arc-white font-medium transition-colors whitespace-nowrap cursor-pointer"
-            >
-              Reset
-            </button>
           </div>
 
           {/* Stats */}
-          <div className="flex gap-6 mt-4 text-sm">
+          <div className="flex gap-6 mt-4 text-sm items-center">
             <div>
               <span className="text-arc-white/50">{t.showing}</span>{' '}
               <span className="text-arc-yellow font-bold">{filteredItems.length}</span>{' '}
@@ -220,6 +224,12 @@ export default function ItemsPage({ initialFilters = {} }: ItemsPageProps) {
             <div>
               <span className="text-arc-white/50">{t.types}</span>{' '}
               <span className="text-arc-yellow font-bold">{types.length}</span>
+            </div>
+            <div className="ml-auto flex place-items-center">
+              <button
+                className="lg:hidden bg-arc-blue border-2 p-1 border-arc-blue-lighter hover:border-arc-yellow disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-arc-white font-medium transition-colors whitespace-nowrap cursor-pointer"
+                onClick={() => setShowSearch(!showSearch)}
+              > <HiAdjustmentsHorizontal className="w-4 h-4" /></button>
             </div>
           </div>
         </div>
